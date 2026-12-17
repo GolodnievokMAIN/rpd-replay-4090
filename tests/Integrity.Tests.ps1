@@ -25,7 +25,28 @@ Describe 'Manifest validation' {
         $script:rows | Export-Csv -LiteralPath $csv
         { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*invalid row*'
     }
-    It 'rejects a truncated NoHD variant' {
+    It 'rejects one missing HD texture in <routeName>' -ForEach @(
+        @{routeName='LeonA'}
+        @{routeName='ClaireB'}
+    ) {
+        $file = Join-Path $folder "$routeName.csv"
+        $entries = @(Import-Csv -LiteralPath $file)
+        $texture = $entries | Where-Object Mod -EQ HD | Select-Object -First 1
+        $entries | Where-Object Path -NE $texture.Path | Export-Csv -LiteralPath $file
+        { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*path set differs*'
+    }
+    It 'rejects a replacement even if the count stays the same' {
+        $texture = $script:rows | Where-Object Mod -EQ HD | Select-Object -First 1
+        $texture.Path = 'natives\stm\unexpected.tex.34'
+        $script:rows | Export-Csv -LiteralPath $csv
+        { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*path set differs*'
+    }
+    It 'accepts a different row order' {
+        [Array]::Reverse($script:rows)
+        $script:rows | Export-Csv -LiteralPath $csv
+        { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Not -Throw
+    }
+    It 'rejects a truncated NoHD variant'  {
         $script:rows[0] | Export-Csv -LiteralPath "$folder/LeonA-NoHD.csv"
         { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*differs*'
     }

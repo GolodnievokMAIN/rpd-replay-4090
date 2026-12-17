@@ -65,6 +65,11 @@ function Assert-RPDSpace([long]`$Available) {}"
             } | Export-Csv "$work/manifests/$name.csv" -NoTypeInformation
             Copy-Item "$work/manifests/$name.csv" "$work/manifests/$name-NoHD.csv"
         }
+        $summary = foreach ($routeName in 'LeonA', 'ClaireB', 'LeonA-NoHD', 'ClaireB-NoHD', 'Common') {
+            $paths = (Import-Csv -LiteralPath "$work/manifests/$routeName.csv").Path
+            & "$work/src/powershell/Get-RPDPathSummary.ps1" -RouteName $routeName -Paths $paths
+        }
+        $summary | Export-Csv -LiteralPath "$work/manifests/PathSummary.csv"
         Set-Content "$work/manifests/Conflicts.csv" 'Profile,First,Second,Result,Path,Hash1,Hash2'
     }
     AfterAll { $env:COMPUTERNAME = $script:oldHost }

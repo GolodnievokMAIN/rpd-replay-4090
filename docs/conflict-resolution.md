@@ -42,3 +42,15 @@ python -m tools.benchmark --repeats 5
 | 10000 | 3496.040 | 1725.295 | 4.565 | 2000 |
 
 Windows 11 AMD64, Python 3.12.16, isolated workspace. Each row uses two equal layers of 256-byte files. One fifth of all entries overlap, half identical. Five consecutive runs use the same files, without flushing caches. Values are per-stage medians measured with perf_counter_ns. Creation, cleanup and CSV output are excluded. Metadata access and opening small files dominate these measurements. Virtualization, disk cache and antivirus affect timings. Large textures have a different cost profile.
+
+## Profile completeness
+
+A missing HD-only row disappears from the NoHD comparison by design. To catch that omission, the validator checks each of the four route variants and Common against [PathSummary.csv](../manifests/PathSummary.csv). Each row pins a count and a SHA-256 of the lowercased destination paths, sorted in ordinal order and encoded as UTF-8 with one LF after each path. Sorting costs O(M log M) comparisons per profile and the serialized list requires O(P) space for P path characters. Row order and CSV line endings do not matter.
+
+The path digest detects accidental edits even when a different path replaces the missing one. File contents are verified separately. A baseline edited alongside a manifest is not independent evidence of authenticity. Do not regenerate it to silence a failure. For an intentional change, review the actual destination list against the extracted layers first. Print the proposed summary and inspect the diff before updating the baseline.
+
+```powershell
+$routeName = 'LeonA'
+$paths = (Import-Csv -LiteralPath "manifests/$routeName.csv" -Encoding UTF8).Path
+& ./src/powershell/Get-RPDPathSummary.ps1 -RouteName $routeName -Paths $paths
+```
