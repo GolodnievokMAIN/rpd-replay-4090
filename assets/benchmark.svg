@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 310" role="img" aria-label="Median ms / 5 runs / independent scale per column">
+<rect width="960" height="310" fill="#161a1e" rx="12"/>
+<g font-family="monospace" font-size="20" fill="#d7dfe3">
+<text x="30" y="41" fill="#dd8078">Median ms / 5 runs / independent scale per column</text>
+<text x="38" y="98">Scan</text><text x="38" y="138" font-size="17">100 files</text><text x="294" text-anchor="end" y="138" font-size="17">29.385</text><rect x="38" y="148" width="2.06" height="11" fill="#de8177"/>
+<text x="38" y="199" font-size="17">1000 files</text><text x="294" text-anchor="end" y="199" font-size="17">351.864</text><rect x="38" y="209" width="24.66" height="11" fill="#de8177"/>
+<text x="38" y="260" font-size="17">10000 files</text><text x="294" text-anchor="end" y="260" font-size="17">3496.040</text><rect x="38" y="270" width="245.00" height="11" fill="#de8177"/>
+<text x="348" y="98">SHA-256</text><text x="348" y="138" font-size="17">100 files</text><text x="604" text-anchor="end" y="138" font-size="17">13.265</text><rect x="348" y="148" width="1.88" height="11" fill="#b6c7cf"/>
+<text x="348" y="199" font-size="17">1000 files</text><text x="604" text-anchor="end" y="199" font-size="17">165.959</text><rect x="348" y="209" width="23.57" height="11" fill="#b6c7cf"/>
+<text x="348" y="260" font-size="17">10000 files</text><text x="604" text-anchor="end" y="260" font-size="17">1725.295</text><rect x="348" y="270" width="245.00" height="11" fill="#b6c7cf"/>
+<text x="658" y="98">Resolve</text><text x="658" y="138" font-size="17">100 files</text><text x="914" text-anchor="end" y="138" font-size="17">0.094</text><rect x="658" y="148" width="5.04" height="11" fill="#94c5b6"/>
+<text x="658" y="199" font-size="17">1000 files</text><text x="914" text-anchor="end" y="199" font-size="17">0.576</text><rect x="658" y="209" width="30.91" height="11" fill="#94c5b6"/>
+<text x="658" y="260" font-size="17">10000 files</text><text x="914" text-anchor="end" y="260" font-size="17">4.565</text><rect x="658" y="270" width="245.00" height="11" fill="#94c5b6"/>
+</g></svg>

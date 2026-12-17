@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 365" role="img" aria-label="$ pwsh ./demo.ps1">
+<rect width="960" height="365" fill="#161a1e" rx="12"/>
+<g font-family="monospace" font-size="20" fill="#d7dfe3">
+<text x="30" y="41" fill="#dd8078">$ pwsh ./demo.ps1</text>
+<text x="30" y="83" xml:space="preserve" fill="#d7dfe3">RPD Replay | synthetic files only</text>
+<text x="30" y="114" xml:space="preserve" fill="#96d3ba">USR/RSZ    2 objectives -&gt; 1 | shared activity retained | round trip OK</text>
+<text x="30" y="145" xml:space="preserve" fill="#d7dfe3">Review override  natives\stm\goals.bin</text>
+<text x="30" y="176" xml:space="preserve" fill="#d7dfe3">Identical        natives\stm\shared.txt</text>
+<text x="30" y="207" xml:space="preserve" fill="#96d3ba">Profile A  SHA-256 OK</text>
+<text x="30" y="238" xml:space="preserve" fill="#96d3ba">A -&gt; B     SHA-256 OK</text>
+<text x="30" y="269" xml:space="preserve" fill="#d7dfe3">B -&gt; A     blocked | injected SHA-256 mismatch</text>
+<text x="30" y="300" xml:space="preserve" fill="#96d3ba">Rollback   B restored | SHA-256 OK</text>
+<text x="30" y="331" xml:space="preserve" fill="#d7dfe3">Cleanup    temporary workspace removed</text>
+</g></svg>
