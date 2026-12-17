@@ -1,4 +1,8 @@
 ﻿# Shared helpers. Dot-sourcing this file never changes the installation.
+<#
+.SYNOPSIS
+Resolve one Steam installation or explicit game and Steam roots.
+#>
 function Resolve-RPDLocation {
     param([string]$SteamRoot, [string]$GameDirectory)
     if (!$SteamRoot) { $SteamRoot = (Get-ItemProperty HKCU:\Software\Valve\Steam).SteamPath }
@@ -34,27 +38,44 @@ function Resolve-RPDLocation {
     [pscustomobject]@{ Steam = $steam; Game = $game.FullName; Manifest = $manifest }
 }
 
+<#
+.SYNOPSIS
+Require 10 GiB of available space before staging.
+#>
 function Assert-RPDSpace([long]$Available) {
     if ($Available -lt 10GB) { throw 'Not enough space (10 GiB minimum)' }
 }
 
+<#
+.SYNOPSIS
+Block changes while an interrupted transaction needs inspection.
+#>
 function Assert-RPDReady([string]$Root) {
     if (Test-Path -LiteralPath "$Root/pending.jsonl") {
         throw 'Interrupted switch. Inspect pending.jsonl and Transactions before manual recovery. See docs/recovery.md.'
     }
 }
 
-function Move-RPDItem($a, $b) {
-    if (Test-Path -LiteralPath $b) { throw "Occupied $b" }
+<#
+.SYNOPSIS
+Record intent and push each completed move inside Invoke-RPDSwitch.
+#>
+function Move-RPDItem($From, $To) {
+    if (Test-Path -LiteralPath $To) { throw "Occupied $To" }
     # Log intent before moving. A crash can leave the last move unexecuted.
-    [ordered]@{From = $a; To = $b } | ConvertTo-Json -Compress |
+    [ordered]@{From = $From; To = $To } | ConvertTo-Json -Compress |
         Add-Content -LiteralPath $journal -Encoding UTF8
-    if ([IO.Directory]::Exists($a)) { [IO.Directory]::Move($a, $b) }
-    else { [IO.File]::Move($a, $b) }
-    $moves.Push(@($a, $b))
+    if ([IO.Directory]::Exists($From)) { [IO.Directory]::Move($From, $To) }
+    else { [IO.File]::Move($From, $To) }
+    $moves.Push(@($From, $To))
 }
 
+<#
+.SYNOPSIS
+Run moves under an intent journal and reverse completed moves on error.
+#>
 function Invoke-RPDSwitch([string]$Root, [scriptblock]$Operation) {
+    $ErrorActionPreference = 'Stop'
     Assert-RPDReady $Root
     $journal = "$Root/pending.jsonl"
     $moves = New-Object System.Collections.Stack
@@ -70,5 +91,22 @@ function Invoke-RPDSwitch([string]$Root, [scriptblock]$Operation) {
         if (Test-Path -LiteralPath $journal) { Remove-Item -LiteralPath $journal -ErrorAction Stop }
         throw
     }
-    Remove-Item -LiteralPath $journal -ErrorAction Stop
+    if (Test-Path -LiteralPath $journal) { Remove-Item -LiteralPath $journal -ErrorAction Stop }
+}
+
+<#
+.SYNOPSIS
+Verify expected file hashes and optionally require an exact file count.
+#>
+function Assert-RPDTree($Directory, $Rows, [bool]$Exact) {
+    if ($exact -and @(Get-ChildItem -LiteralPath $Directory -File -Recurse -Force).Count -ne $rows.Count) { throw "Unexpected files in $Directory" }
+    foreach ($r in $rows) {
+        if ($r.Path -match '(^[\\/]|:|\.\.)') { throw 'Invalid path' }
+        $file = Join-Path $Directory $r.Path
+        if (!$exact -and $r.Path -in 're2_fw_config.txt', 'RE2DLSS.ini', 'reframework\data\refix_config.txt') {
+            if (!(Test-Path -LiteralPath $file)) { throw $file }
+            continue
+        }
+        if ((Get-FileHash -LiteralPath $file).Hash -ne $r.Hash) { throw "Hash mismatch $file" }
+    }
 }

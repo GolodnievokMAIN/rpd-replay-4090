@@ -1,1 +1,1 @@
-& "$PSScriptRoot\RPD-Manager.ps1" -Action LeonA-NoHD
+﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action LeonA-NoHD

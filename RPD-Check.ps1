@@ -1,1 +1,1 @@
-& "$PSScriptRoot\RPD-Manager.ps1" -Action Check
+﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action Check

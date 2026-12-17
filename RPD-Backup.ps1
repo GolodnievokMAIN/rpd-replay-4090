@@ -1,1 +1,1 @@
-& "$PSScriptRoot\RPD-Manager.ps1" -Action Backup
+﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action Backup

@@ -1,6 +1,6 @@
 ﻿BeforeAll {
     $project = Split-Path $PSScriptRoot
-    . "$project/RPD-Library.ps1"
+    . "$project/src/powershell/RPD-Library.ps1"
 }
 
 Describe 'Profile safety' {
@@ -31,20 +31,22 @@ Describe 'Profile safety' {
 
 Describe 'Synthetic Steam installation' {
     BeforeAll {
-        $oldHost = $env:COMPUTERNAME
+        $script:oldHost = $env:COMPUTERNAME
         $env:COMPUTERNAME = 'RPD-TEST'
-        $work = "$TestDrive/test project"
+        $work = "$TestDrive/проверка проекта"
         $steam = "$TestDrive/test steam"
         $lib = "$TestDrive/extra library"
         $game = "$lib/steamapps/common/Test Game"
-        $manager = "$work/RPD-Manager.ps1"
+        $script:manager = "$work/RPD-Manager.ps1"
         $acf = "$lib/steamapps/appmanifest_883710.acf"
         foreach ($path in "$work/Common", "$work/Source", "$steam/userdata/123/883710/remote", "$steam/steamapps", $game) {
             [void][IO.Directory]::CreateDirectory($path)
         }
         Copy-Item "$project/*.ps1" $work
+        Copy-Item "$project/src" $work -Recurse
+        [void][IO.Directory]::CreateDirectory("$work/manifests")
         # The fixture is a few KiB. Exercise the real threshold in a separate test.
-        Add-Content "$work/RPD-Library.ps1" "
+        Add-Content "$work/src/powershell/RPD-Library.ps1" "
 function Assert-RPDSpace([long]`$Available) {}"
         Set-Content "$work/host.local.txt" $env:COMPUTERNAME
         @{SteamRoot = $steam } | ConvertTo-Json | Set-Content "$work/config.local.json" -Encoding UTF8
@@ -54,37 +56,37 @@ function Assert-RPDSpace([long]`$Available) {}"
         Set-Content "$steam/userdata/123/883710/remote/save" 'progress'
         Set-Content "$work/Common/re2_fw_config.txt" 'LooseFileLoader_Enabled=true'
         $hash = (Get-FileHash "$work/Common/re2_fw_config.txt").Hash
-        [pscustomobject]@{Path = 're2_fw_config.txt'; Hash = $hash } | Export-Csv "$work/Common.csv" -NoTypeInformation
+        [pscustomobject]@{Path = 're2_fw_config.txt'; Hash = $hash } | Export-Csv "$work/manifests/Common.csv" -NoTypeInformation
         foreach ($name in 'LeonA', 'ClaireB') {
             Set-Content "$work/Source/$name" $name
             $digest = (Get-FileHash "$work/Source/$name").Hash
             1..230 | ForEach-Object {
                 [pscustomobject]@{Mod = $name; Path = "natives\stm\$_.dat"; Hash = $digest; File = "Source\$name" }
-            } | Export-Csv "$work/$name.csv" -NoTypeInformation
-            Copy-Item "$work/$name.csv" "$work/$name-NoHD.csv"
+            } | Export-Csv "$work/manifests/$name.csv" -NoTypeInformation
+            Copy-Item "$work/manifests/$name.csv" "$work/manifests/$name-NoHD.csv"
         }
-        Set-Content "$work/Conflicts.csv" 'Profile,First,Second,Result,Path,Hash1,Hash2'
+        Set-Content "$work/manifests/Conflicts.csv" 'Profile,First,Second,Result,Path,Hash1,Hash2'
     }
-    AfterAll { $env:COMPUTERNAME = $oldHost }
+    AfterAll { $env:COMPUTERNAME = $script:oldHost }
     It 'discovers the external library and rejects a concurrent lock' {
-        & $manager Check | Should -Be 'Verified: Off'
+        & $script:manager Check | Should -Be 'Verified: Off'
         $held = [IO.File]::Open("$work/profile.lock", 'OpenOrCreate', 'ReadWrite', 'None')
-        try { { & $manager Check } | Should -Throw } finally { $held.Dispose() }
+        try { { & $script:manager Check } | Should -Throw } finally { $held.Dispose() }
     }
     It 'rejects a changed source, then switches, checks, restores and reuses cache' {
         Copy-Item "$work/Source/LeonA" "$work/original"
         Set-Content "$work/Source/LeonA" 'changed'
-        { & $manager LeonA } | Should -Throw '*Hash mismatch*'
+        { & $script:manager LeonA } | Should -Throw '*Hash mismatch*'
         Test-Path "$game/natives" | Should -BeFalse
         Copy-Item "$work/original" "$work/Source/LeonA" -Force
         foreach ($mode in 'LeonA', 'ClaireB', 'Restore', 'LeonA') {
-            & $manager $mode | Out-Null
+            & $script:manager $mode | Out-Null
             if ($mode -eq 'Restore') {
                 Test-Path "$game/natives" | Should -BeFalse
             }
             else {
                 Get-Content "$game/natives/stm/1.dat" | Should -Be $mode
-                & $manager Check | Should -Be "Verified: $mode"
+                & $script:manager Check | Should -Be "Verified: $mode"
             }
         }
         $backup = Get-ChildItem "$work/Backups" -Directory | Select-Object -Last 1
