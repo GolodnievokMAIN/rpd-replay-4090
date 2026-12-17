@@ -2,6 +2,7 @@
 *
 !.gitignore
 !.gitattributes
+!/LICENSE
 !*.md
 !RPD-*.cmd
 !RPD-*.ps1

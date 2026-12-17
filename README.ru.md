@@ -4,7 +4,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=feature%2Fportfolio-refactor)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
+![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![MIT](https://img.shields.io/badge/license-MIT-497657)](LICENSE) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
 
 Два мода для Resident Evil 2 Remake заменяют один список целей. При установке поверх первого мода теряются его изменения. Я написал на Python инструмент для сравнения графов объектов и на PowerShell менеджер для переключения проверенных профилей Leon A и Claire B.
 
@@ -23,7 +23,7 @@ pwsh ./demo.ps1
 ## Возможности
 
 - Поиск дубликатов и конфликтующих замен в распакованных модах.
-- Проверка SHA-256 для двух маршрутов с HD-текстурами и без них.
+- Проверка полноты путей и SHA-256 для двух маршрутов с HD-текстурами и без них.
 - Резервное копирование сохранений, смена профиля и отмена выполненных перемещений при ошибке.
 - Разбор конкретного варианта PurposeList для RT и побайтная проверка повторной сериализации.
 
@@ -116,4 +116,4 @@ Windows 11 · RTX 4090 · 3440×1440 · 144 Hz · DirectX 12 · Steam 11636119. 
 
 ## Лицензия
 
-Лицензия пока не выбрана. Перед повторным использованием или распространением кода свяжись с автором.
+Собственный код проекта распространяется по [лицензии MIT](LICENSE). Для игровых ресурсов, модов и других сторонних материалов действуют условия их авторов.

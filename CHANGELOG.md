@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Check all five destination path sets against reviewed counts and SHA-256 fingerprints.
+- License original code under MIT.
 - Moved profile data into manifests and switched to relative source paths.
 - Added typed PurposeList decoding, graph pruning and a synthetic round trip.
 - Added an extracted-layer scanner, reproducible benchmark and profile demo.

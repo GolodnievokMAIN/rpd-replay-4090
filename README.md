@@ -4,7 +4,7 @@
 
 [English](README.md) · [Русский](README.ru.md)
 
-![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=feature%2Fportfolio-refactor)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
+![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![MIT](https://img.shields.io/badge/license-MIT-497657)](LICENSE) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
 
 Two Resident Evil 2 Remake mods replace the same objective list. Picking the last file loses one set of changes. I built a Python tool to compare their object graphs and a PowerShell manager to switch between verified Leon A and Claire B profiles.
 
@@ -22,7 +22,7 @@ I wanted to replay both routes without guessing which files were still installed
 ## Features
 
 - Scan extracted mod layers, identify identical files and flag conflicting replacements.
-- Verify SHA-256 manifests for two routes with and without HD textures.
+- Verify path completeness and SHA-256 manifests for two routes with and without HD textures.
 - Back up saves, switch the prepared profile and undo completed moves on error.
 - Decode a specific RT PurposeList layout and check byte-for-byte serialization.
 
@@ -115,4 +115,4 @@ Thanks to [RE_RSZ](https://github.com/alphazolam/RE_RSZ), [REFramework](https://
 
 ## License
 
-No license has been selected. Contact the author before reusing or distributing the code.
+The project's original source code is available under the [MIT License](LICENSE). Game assets, mods and other third-party materials remain subject to their authors’ terms.

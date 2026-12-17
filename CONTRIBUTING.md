@@ -4,4 +4,4 @@ Start with a small, reproducible failure. Include the command, expected behavior
 
 Run the [local checks](README.md#testing) and the synthetic demo. A parser change needs a round-trip case and a malformed input. A switch change needs a failure test that checks the old tree after rollback. Keep both READMEs in sync. Explain new dependencies.
 
-There is no project license yet. Please open an issue to discuss reuse or significant contributions before submitting code.
+Original code is licensed under [MIT](LICENSE). Only contribute code you have permission to share. For intentional path changes, review the file list and update the [path baseline](docs/conflict-resolution.md#profile-completeness) in the same change.
