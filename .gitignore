@@ -1,0 +1,12 @@
+*
+!.gitignore
+!README.md
+!RPD-*.cmd
+!RPD-*.ps1
+!Test-Manifests.ps1
+!Common.csv
+!Conflicts.csv
+!LeonA.csv
+!ClaireB.csv
+!LeonA-NoHD.csv
+!ClaireB-NoHD.csv
