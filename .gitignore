@@ -10,3 +10,15 @@
 !ClaireB.csv
 !LeonA-NoHD.csv
 !ClaireB-NoHD.csv
+!README.en.md
+!config.example.json
+!docs/
+!docs/*.md
+!tools/
+!tools/*.py
+!tests/
+!tests/*.ps1
+!tests/*.py
+!.github/
+!.github/workflows/
+!.github/workflows/checks.yml
