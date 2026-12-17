@@ -1,139 +1,118 @@
-# RPD Replay 4090
+# RPD Replay
 
-[English](README.en.md) · [Менеджер](RPD-Manager.ps1) · [Разбор USR/RSZ](tools/purpose.py) · [Восстановление](docs/recovery.md)
+![RPD Replay](assets/banner.svg)
 
-Я хотел пройти Resident Evil 2 Remake за Леона, а потом увидеть продолжение за Клэр. У каждого маршрута свой набор исправлений. При ручной установке легко оставить часть первого сценария во втором. Поэтому я собрал четыре профиля и автоматизировал их переключение на PowerShell.
+[English](README.md) · [Русский](README.ru.md)
 
-| Маршрут | С HD | Без HD | Пересечения в отчёте |
-|---|---:|---:|---:|
-| Leon A | 676 файлов | 238 | 9 |
-| Claire B | 697 файлов | 259 | 40 |
+![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=feature%2Fportfolio-refactor)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
 
-Отдельная задача возникла при разборе [вступления Клэр](#экспериментальное-вступление). Два мода меняют список целей. Я проверил, какие записи можно сохранить в обоих вариантах, и сравнил результат по SHA-256. [Как воспроизвести эксперимент](docs/experiment.md).
+Two Resident Evil 2 Remake mods replace the same objective list. Picking the last file loses one set of changes. I built a Python tool to compare their object graphs and a PowerShell manager to switch between verified Leon A and Claire B profiles.
 
-## Проверка за минуту без игры
-
-В корне репозитория выполни команды в PowerShell. Для Python нужен интерпретатор версии 3.10 или новее. Сторонние библиотеки Python не требуются.
-
+**Try it without the game.** From the repository root with Python 3.12 on PATH and PowerShell 7.4+ on Windows, run the demo below.
 ```powershell
-.\Test-Manifests.ps1
-python -m unittest discover -s tests -v
-# Для интеграционных тестов нужен PowerShell 7 и Pester 5.7.1
-Invoke-Pester -Path tests -Output Detailed
+pwsh ./demo.ps1
 ```
 
-Первая команда проверяет пути, уникальность, формат хешей, состав NoHD и приоритет файлов в 49 строках [Conflicts.csv](Conflicts.csv). Она не читает игровые файлы. Тесты создают временную библиотеку Steam с вымышленными данными, воспроизводят смену профиля и проверяют откат при ошибке. [Проверки для Windows](.github/workflows/checks.yml).
+Python alone can run `python -m tools.purpose --sample` on synthetic binary data.
 
-## Как устроено переключение
+## Motivation
+
+I wanted to replay both routes without guessing which files were still installed. A hash told me when two versions differed. It took a closer look at the references inside the file to see which changes could coexist.
+
+## Features
+
+- Scan extracted mod layers, identify identical files and flag conflicting replacements.
+- Verify SHA-256 manifests for two routes with and without HD textures.
+- Back up saves, switch the prepared profile and undo completed moves on error.
+- Decode a specific RT PurposeList layout and check byte-for-byte serialization.
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    A[Проверка компьютера и блокировка] --> B[Проверка манифестов и текущих файлов]
-    B --> C[Копия сохранений и настроек]
-    C --> D[Подготовка и сверка нового профиля]
-    D --> E[Журнал и перемещение каталогов]
-    E -->|Успех| F[Запись Active.txt и закрытие журнала]
-    E -->|Ошибка| G[Обратные перемещения]
-    E -->|Процесс прерван| H[Остановка до ручной сверки]
+flowchart LR
+  A[STM layers] --> B[Python scanner]
+  B --> C[CSV review]
+  C --> D[Profile manifests]
+  D --> E[PowerShell manager]
+  E --> F[Backup and journal]
+  E --> G[Active profile]
+  B -.-> H[USR / RSZ analysis]
+  H -.-> C
 ```
 
-## Перед запуском на игровой машине
+[Switch sequence and invariants](docs/architecture.md) · [Recovery](docs/recovery.md)
 
-Репозиторий управляет **уже подготовленной сборкой**. В нём нет игры, модов, DLL, RPD Notes и бинарного патча. Для установки с нуля недостающие файлы придётся подготовить отдельно. Манифесты привязаны к конкретным версиям.
+## Quick start
 
-1. Закрой RE2 и Fluffy. Сохрани копию рабочей папки и сохранений. Менеджеру и игре нужны отдельные папки на одном томе, без вложения друг в друга. Для включения профиля нужно минимум 10 ГиБ свободного места. Это нижний порог, размер копий зависит от данных.
-2. В папке менеджера нужны `Source` с распакованными слоями по путям из столбца File и `Common` с точным составом [Common.csv](Common.csv). При переходе со старой версии обновляй все скрипты и CSV вместе. Сохрани `Active.txt`, `Transactions`, `Backups` и локальные настройки. Не распаковывай проект поверх игры.
-3. В PowerShell из корня подготовленной сборки выполни `$env:COMPUTERNAME | Set-Content .\host.local.txt`. Проверка имени помогает избежать случайного запуска на другом ПК.
-4. По умолчанию менеджер ищет Steam в реестре текущего пользователя, а игру в библиотеках Steam. Если найдено несколько копий, скопируй [config.example.json](config.example.json) в `config.local.json` и задай `GameDirectory` с путём к каталогу, где лежит `re2.exe`. При необходимости укажи `SteamRoot` с папкой userdata. Для путей JSON удобны прямые слеши, например `E:/Steam`.
-5. Запусти `RPD-Check.cmd`. Проверка в состоянии Off не подтверждает готовность всех источников. Для переключения нужна сборка Steam 11636119. Если найден `pending.jsonl`, следуй [инструкции восстановления](docs/recovery.md).
+The demo builds two temporary profiles, compares their files, switches to B and corrupts a staged file in A. It runs the same move and hash helpers used by the manager. A failed check rolls back to B. The demo removes its temporary directory without consulting Steam.
 
-## Повторный анализ модов
+![Actual terminal output using synthetic files](assets/demo.svg)
 
-Пример для двух распакованных слоёв. Порядок задаёт приоритет, последний слой побеждает в отчёте.
+## Usage
+
+For a prepared Windows installation, read the [setup requirements](docs/architecture.md#prepared-installation) first. Close the game and Fluffy. Keep one manager per installation.
+
+| Entry point | Effect |
+|---|---|
+| `RPD-Check.cmd` | Verify the current profile |
+| `RPD-Backup.cmd` | Copy local Steam saves and settings |
+| `RPD-LeonA.cmd` / `RPD-ClaireB.cmd` | Activate one route |
+| `RPD-LeonA-NoHD.cmd` / `RPD-ClaireB-NoHD.cmd` | Use the smaller variant |
+| `RPD-Restore.cmd` | Deactivate managed mods and keep save progress |
+
+## Conflict detection
+
+The scanner writes candidate.csv and overlaps.csv to a new report folder. The first command below needs your own extracted layers. The benchmark generates its own inputs.
+
+```bash
+python -m tools.scan Source report HD/natives LeonA/set/natives LeonPatch/natives
+python -m tools.benchmark --repeats 5
+```
+
+[49 reviewed decisions](manifests/Conflicts.csv) · [Algorithm, complexity and benchmark](docs/conflict-resolution.md)
+
+## Binary format analysis
+
+The original has 30 objectives. Claire B retains 27, Extended Opening retains 29, and the two independent reductions yield the same 26-objective graph. The [binary walkthrough](docs/binary-format.md) explains why removing an objective can leave a shared activity alive and how to verify the resulting 21,648 bytes.
+
+## Technical challenges
+
+A relative path can collide after Windows case folding. A dependency can survive through a second reference. A cached route can move successfully before the next rename fails. The [tests](tests) exercise these boundaries using small, inspectable inputs.
+
+## Testing
+
+The demo uses the Python standard library. For development, install Ruff 0.14.10, Pester 5.7.1 and PSScriptAnalyzer 1.24.0. Run from the project root.
 
 ```powershell
-python tools/scan.py Source review-leon HD/natives "LeonA/Leon A v2.6.2/natives"
+python -m unittest discover -s tests -v
+ruff check tools tests --select E4,E7,E9,F,I,UP
+ruff format --check tools tests
+./Test-Manifests.ps1
+Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error,Warning
+Invoke-Pester -Path tests -CI
 ```
 
-В новой папке появятся `candidate.csv` и `overlaps.csv`. Сканер читает только файлы внутри `natives/stm` и не меняет активные манифесты. Одинаковый путь при разных хешах требует проверки. Скрипты, PAK и сюжетную логику нужно проверять отдельно.
+### Tested environment
 
-## Что проверено на игровом ПК
+Windows 11 · RTX 4090 · 3440×1440 · 144 Hz · DirectX 12 · Steam 11636119. The initial Leon A session confirmed native DLAA. The original installation completed a route switch and restore. This branch uses isolated test installations. Full campaigns remain unverified.
 
-Результаты ниже относятся к исходной локальной сборке. Обновлённый менеджер отдельно проверен на синтетических данных.
+## Limitations
 
-D:\RPD-Replay-4090 · Steam 883710, сборка 11636119, DirectX 12. На RTX 4090 подтверждён режим рабочего стола 3440×1440, 144 Гц. Steam настроен на русский язык.
+The repository contains no game files, third-party mods, saves or merged binary. Local dependencies include a private notes script. A checkout cannot install the complete mod pack. The parser only accepts the documented subset. The experimental merge stays out of both profiles because script-level scenario transitions need gameplay tests.
 
-## Проверка запуска
+## Roadmap
 
-Проверено переключение Leon A → Claire B → отключение → Leon A. Начал играть за Леона. На заправке журнал RE2DLSS подтвердил работу DLAA в родном разрешении 3440×1440 на RTX 4090. В журнале загрузились D3D12, REFramework, RE2DLSS, REFix и четыре Lua-скрипта. На первом запуске не было JSON для музыки и заметок, теперь созданы пустые объекты для значений по умолчанию. Также были сообщения об ошибках FreeCam, определения типа и Streamline для генерации кадров. Свободная камера и генерация кадров не используются. Обе кампании целиком с этой сборкой ещё не проходил.
+- Add a read-only preview of pending moves.
+- Test the second-route intro, objective transitions and save reloads in isolation.
 
-Прочерк в меню предусмотрен автором. В русском mes_sys_mainmenu.msg.50397457 для Leon A поле Scenario2 содержит «-», а Scenario1 — «Леон С. Кеннеди». Для Claire B ситуация обратная, доступны надписи «Новая игра [2-е прох.]» и «Клэр Редфилд».
+## Contributing
 
-## Управление
+See [contribution guidelines](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
-Начинай с Leon A. После его финала закрой игру, дважды нажми **RPD-ClaireB.cmd** в папке проекта и выбери в игре второе прохождение за Клэр. Используй отдельные слоты. Переключение файлов само по себе не открывает второй сценарий. Перед любой операцией закрой игру и Fluffy.
+## Acknowledgements
 
-| Файл | Что делает |
-|---|---|
-| RPD-LeonA.cmd и RPD-ClaireB.cmd | Проверяют текущие файлы, копируют сохранения и конфиги, меняют каталог natives целиком. Активен один маршрут. |
-| RPD-LeonA-NoHD.cmd и RPD-ClaireB-NoHD.cmd | Те же маршруты без 438 дополнительных текстур HD. Для диагностики вылетов. |
-| RPD-Check.cmd | Сверяет файлы активного маршрута и общих модов по SHA-256, проверяет наличие конфигов и включение Loose File Loader. |
-| RPD-Backup.cmd | Копирует локальные папки Steam userdata каждого пользователя для 883710, INI и данные модов в Backups. |
-| RPD-Restore.cmd | Отключает сборку и переносит её файлы в Transactions. Сохранения и пользовательские настройки игры остаются на месте. |
+Thanks to [RE_RSZ](https://github.com/alphazolam/RE_RSZ), [REFramework](https://github.com/praydog/REFramework), [RE2DLSS](https://github.com/GreatDanish1026/RE2DLSS) and the [mod authors](docs/profiles.md). I used AI assistance for development, testing and documentation.
 
-Для каждого CMD есть одноимённый PS1. Системная политика PowerShell не менялась. Состояние записано в Active.txt. Если появились сторонние файлы в natives, не переключай профиль до их проверки. При откате каталог reframework со всеми его данными переносится целиком. Для возврата заметок после повторного включения используй файл RPD_Notes.json из последней копии данных. Исходные DLL и INI лежат в Baseline, перечень и хеши — в Baseline.csv и BaseHashes.csv. До первого старта локальных сохранений Steam для 883710 не было. Архивы на D: и предыдущие папки Fluffy сохранены.
+## License
 
-**Не активируй копии через Fluffy поверх этих профилей.** Файлы загружает [Loose File Loader](https://github.com/praydog/REFramework/blob/master/src/mods/LooseFileLoader.cpp) из единственного локального dinput8.dll. Оригинальные PAK не правились. Fluffy 3.084 оставлен как отдельная предыдущая заготовка. Для перехода на него сначала выполни RPD-Restore.cmd.
-
-## Состав
-
-| Мод | Вариант и назначение |
-|---|---|
-| [Fix for Route A-B RT](https://www.nexusmods.com/residentevil22019/mods/2240?tab=description) | 2.6.2, Leon A или Claire B. Меняет сцены, документы, отдельные загадки и расстановку врагов. В Leon A есть дополнительные зомби в зоне G1. Для первого запуска рекомендую стандартную сложность. |
-| [Canon Continuity Changes](https://www.nexusmods.com/residentevil22019/mods/2991?tab=files) | Continuity Fix Addon RT 1.1 поверх соответствующего маршрута 2.6.2. Указание addonfor в обоих архивах совпало с названием базового мода. |
-| [HD Texture Pack RT](https://www.nexusmods.com/residentevil22019/mods/1115?tab=files) | 3.01. Полный тест 7-Zip 26.06 прошёл. Из 446 текстур в 8 местах приоритет отдан маршруту. |
-| [RE2DLSS](https://github.com/GreatDanish1026/RE2DLSS/releases/tag/v2.1.1) | 2.1.1 со своим REFramework nightly. DLSS Native 100%, полноразмерные отражения, генерация кадров, Ray Reconstruction и экспериментальный Path Tracing выключены. Без ReShade. |
-| [REFix](https://github.com/TheTedder/REFix/releases/tag/v0.5.3-beta.1) | 0.5.3-beta.1 для RT. Исправление анимаций зомби включено. Выбран нейтральный профиль Gamepad, изменения чувствительности мыши выключены. Адаптивная сложность сохранена. |
-| [Muffled Audio Fix](https://www.nexusmods.com/residentevil22019/mods/2937) | 1.0. При старте переключает внутриигровой 3D-звук и оставляет его выключенным. |
-| [Save Music Always Plays](https://www.nexusmods.com/residentevil22019/mods/2933) | 1.2. Повтор музыки в комнатах сохранения. Главный холл по умолчанию исключён. Саундтрек не заменялся. |
-| RPD Notes | 1.0, местный Lua-скрипт предыдущего проекта. Insert открывает меню, F7 показывает заметки. |
-
-## Пересечения
-
-Полные пары хешей и пути есть в [Conflicts.csv](Conflicts.csv). Сопоставлены реальные файлы после распаковки, без каталогов и метаданных Fluffy, в нижнем регистре. Вложенных архивов и PAK внутри выбранных модов не найдено.
-
-| Класс | Результат |
-|---|---|
-| Идентичные | 7 файлов Claire B и Continuity совпадают. |
-| Ожидаемая замена | 1 файл Leon A и 6 файлов Claire B различаются. Приоритет у Continuity согласно автору. |
-| Безопасное дублирование | 18 файлов двух необязательных Restore из Claire уже побайтно входят в Continuity. Отдельно не установлены. |
-| Потенциальный конфликт | По 8 текстур в каждом профиле. Сверить патрульные машины, ограждения, улицу и предохранитель в лаборатории. |
-| Несовместимость по инструкции | Два маршрута одновременно и Opening с первым прохождением исключены. |
-| Требуется игра | Opening с Claire B. Отдельно проверить смену сценария, документы, журнал целей и контрольные точки после вступления. |
-
-## Экспериментальное вступление
-
-[Extended 2nd Run Opening 2.2](https://www.nexusmods.com/residentevil22019/mods/2671?tab=description) и патч выключены. Готового подтверждённого патча в доступных [обсуждениях](https://www.nexusmods.com/residentevil22019/mods/2671?tab=posts) не нашлось. На подготовленном ПК исходники мода находятся в Source\Opening, результат — Experimental\natives\stm\sectionroot\userdata\purposelist\purposelistuserdata.user.2.
-
-Из индексов трёх непустых PAK найден один оригинал в re_chunk_000.pak. После распаковки Zstandard получено 26 288 байт. По [схеме RE2 RT](https://github.com/alphazolam/RE_RSZ/blob/main/rszre2rt.json) разобраны USR и RSZ, сверены CRC типов, ссылки на объекты и границы данных. Все три входа воспроизводятся побайтно. У оригинала 30 целей. По нумерации с единицы Claire B удаляет 19, 23, 24, а Opening удаляет 4. Остальные записи с вложенными условиями, заменами имён и финальными действиями совпали. Патч построен из дерева оригинала с четырьмя удалениями, пересчитанными ссылками и повторной проверкой дерева. Получено 26 целей и 21 648 байт. SHA-256 равен `32C2EE6AE9438022E50366B970BBAFC2470398FA8A770638835EDD93C237CBB4`.
-
-Скрипты Opening перехватывают setupNewGame и setScenarioType, меняют текущий сценарий и его поля в заголовке при событиях вступления. Совпадение структуры списка целей не гарантирует правильный переход к Claire B. Тестировать отдельно на новом втором прохождении с резервной копией, без перезаписи основных слотов.
-
-## Проверка в игре
-
-1. Установить русский текст, субтитры и английскую речь. Проверить новые документы и реплики, особенно в приюте и лаборатории. Полнота перевода модов не подтверждена.
-2. По [инструкции 2.1.1](https://github.com/GreatDanish1026/RE2DLSS/blob/v2.1.1/README.md) нужны TAA, выключенный FidelityFX Super Resolution и обычный рендеринг. В меню Insert → RE2DLSS проверить DLSS Native и фактический размер кадра 3440×1440 в 3D-сцене. F9 временно переключает эффект. Выбрать высокие текстуры, высокие тени с кэшем и RT по производительности. Проверить время кадра во время дождя. Глобальные настройки NVIDIA не менялись.
-3. Включена коррекция 21:9 в REFramework, ручное увеличение FOV выключено. Проверить края кат-сцен, карту, прицел и субтитры.
-4. Проверить шаги Мистера X и повторное включение музыки в фотолаборатории. [В обсуждении HD](https://www.nexusmods.com/residentevil22019/mods/1115?BH=0&tab=posts) есть сообщения о вылетах между западным офисом и фотолабораторией при высокой частоте кадров. При повторении сравнить с вариантом NoHD в том же месте, затем проверить временный лимит 60 FPS.
-5. В Leon A проверить парковку и лабораторию. В Claire B проверить приют, сцены с Аннет и Мистером X, загрузку сохранения и финал.
-
-## Дополнения на выбор
-
-Из дополнительных модов первым стоит рассмотреть [Toggleable HUD and Map Elements 1.0](https://www.nexusmods.com/residentevil22019/mods/2565?tab=files). Позволяет скрывать отдельные элементы интерфейса. [Locked JoJo Locker 1.0](https://www.nexusmods.com/residentevil22019/mods/2905?tab=files) закрывает шкафчик ради связи с RE9. Обоих архивов на ПК не найдено, совместимость файлов с маршрутами не проверена. [RE2R Graphics Enhancement](https://www.nexusmods.com/residentevil22019/mods/2120?tab=docs) пока лучше отложить, он управляет рядом тех же параметров отражений и освещения, что и RE2DLSS. Новых модов вне согласованного списка не добавлено.
-
-
-
-
-## Разработка
-
-В работе над кодом, тестами и документацией использовался OpenAI Codex. Данные игры и модов остаются у их правообладателей. В репозитории хранятся исходники инструментов, описания и контрольные суммы.
+No license has been selected. Contact the author before reusing or distributing the code.

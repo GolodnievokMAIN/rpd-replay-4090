@@ -1,18 +1,14 @@
-# Если переключение прервалось
+# Recovering a stopped switch
 
-Сначала закрой игру и Fluffy. Не запускай старые скрипты установки. Скопируй на другой диск текущие сохранения Steam для 883710, папки проекта и изменённые каталоги игры, включая `natives`. Не удаляй `Transactions` и `Backups`.
+Close the game and Fluffy. Copy Steam saves for app 883710, the project state and affected game directories to independent storage. Preserve Transactions and Backups.
 
-## Обычная ошибка
+**Ordinary exception.** The manager reverses successful moves in last-in, first-out order. A successful reversal clears pending.jsonl and returns the original error. Inspect that error before running RPD-Check.cmd.
 
-Если операция перемещения не удалась, менеджер в обратном порядке возвращает уже перенесённые объекты. После успешного возврата журнал исчезает. Прочитай исходную ошибку, затем выполни `RPD-Check.cmd`. Проверка не чинит повреждённые файлы.
+**Process interruption or blocked rollback.** New operations stop when pending.jsonl exists. The journal lists intentions, so its final move may never have happened.
 
-## Завершение процесса или сбой диска
+1. Read the journal as data. Never execute it. Locate the timestamped transaction and matching backup status.
+2. Compare Active.txt, previous/Active.txt and actual hashes against both manifests. A completed switch may only need journal archival.
+3. For a partial switch, inspect entries in reverse. Restore a move only when the original path is absent and the destination contains the verified expected data. Some moves may already have been reversed. Stop on any ambiguity. Never overwrite a populated source.
+4. After independently verifying the entire tree and state, archive the journal under a different name. Run RPD-Check.cmd before opening the game.
 
-При обнаружении `pending.jsonl` менеджер блокирует новые операции. В каждой строке записано намерение переместить объект из From в To. Последний перенос мог не состояться. Возможен и сбой во время самого отката.
-
-1. Открой журнал как текст. Не исполняй его содержимое. Найди временную папку по отметке времени в путях и сверь её с последним `Backups/<метка>/status.txt`.
-2. Сравни `Active.txt`, `previous/Active.txt` и хеши файлов в игре с манифестами старого и нового профилей. Проверь также общие файлы. Если переключение завершено полностью, отменять перемещения не требуется.
-3. При частичном переходе восстанавливай исходное состояние по журналу с конца. Возвращай только подтверждённые перемещения, когда источник отсутствует, а назначение существует и соответствует ожидаемому файлу. Если данные противоречивы, остановись и работай с резервной копией. Не перезаписывай существующие каталоги.
-4. После независимой сверки состояния сохрани журнал под другим именем и выполни `RPD-Check.cmd`. Запускай игру только после успешной проверки.
-
-Журнал помогает диагностировать прерванную операцию. Он не гарантирует сохранность данных при потере питания. `Restore` выключает моды и не восстанавливает игровые сохранения.
+Restore deactivates mods. It does not rewind saves. A journal cannot guarantee durability across power loss.

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title">
+<title id="title">RPD Replay · Profile Management &amp; Binary Conflict Analysis</title>
+<defs>
+ <linearGradient id="wall" x2="1" y2=".3"><stop stop-color="#14171a"/><stop offset="1" stop-color="#292e32"/></linearGradient>
+ <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#b4bfc9" opacity=".085"/></pattern>
+ <pattern id="bars" width="7" height="16" patternUnits="userSpaceOnUse"><path d="M0 0V16M4 0V16" stroke="#8f9699" stroke-width="2"/></pattern>
+</defs>
+<rect width="1200" height="300" rx="10" fill="url(#wall)"/>
+<path fill="url(#grid)" d="M0 0H1200V300H0z"/>
+<path stroke="#d36b65" stroke-width="5" d="M41 44V256"/>
+<g font-family="monospace" font-size="16" letter-spacing="3" fill="#d48078">
+<text x="74" y="68">ARCHIVE / 02</text>
+<text x="74" y="244" fill="#adb6bb">LEON A  /  CLAIRE B</text>
+</g>
+<text x="69" y="160" fill="#f6f4ee" font-family="Arial,sans-serif" font-size="88" font-weight="700" letter-spacing="-3">RPD Replay</text>
+<text x="74" y="201" fill="#c8cfd2" font-family="monospace" font-size="22">Profile Management &amp; Binary Conflict Analysis</text>
+<g transform="translate(763 39)" fill="none" stroke="#879297" stroke-width="3">
+<path d="M0 0H380V222H0ZM0 62H77V0M77 62H109M140 62H238M276 62H380M307 62V0M190 0V62M0 156H110V106H0M380 156H269V106H380M190 222V171H221M156 171H77V222M307 222V156M0 187H77"/>
+<path d="M156 87H222V143H156ZM156 97H222M156 107H222M156 117H222M156 127H222M156 137H222" stroke-width="1.4"/>
+<path d="M24 32H95V82H133V155H247V123H288V80H342V27" stroke="#dd736a" stroke-width="4"/>
+<path d="M34 203H61V136H117V82H247V190H342" stroke="#ebdfc9" stroke-dasharray="6 6" stroke-width="3"/>
+<g fill="#dd736a" stroke="none"><circle cx="24" cy="32" r="7"/><circle cx="342" cy="27" r="7"/></g>
+<circle cx="342" cy="190" r="6" stroke="#ebdfc9"/>
+</g>
+<path fill="url(#bars)" d="M569 233H690V249H569z"/>
+</svg>
