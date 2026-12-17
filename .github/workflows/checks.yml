@@ -1,10 +1,15 @@
-name: Profile and binary checks
-on: [push, pull_request, workflow_dispatch]
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  checks:
-    runs-on: windows-latest
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -12,13 +17,38 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install ruff==0.14.10
+      - run: ruff check tools tests --select E4,E7,E9,F,I,UP
+      - run: ruff format --check tools tests
       - run: python -m unittest discover -s tests -v
-      - name: Check published profiles in Windows PowerShell 5.1
+      - run: python -m tools.purpose --sample
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate published manifests with Windows PowerShell 5.1
         shell: powershell
         run: ./Test-Manifests.ps1
-      - name: Test the manager on a temporary Steam library
+      - name: Run the synthetic demo
+        shell: pwsh
+        run: ./demo.ps1
+      - name: Static analysis and isolated integration tests
         shell: pwsh
         run: |
-          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
-          Import-Module Pester -RequiredVersion 5.7.1
+          $ErrorActionPreference = 'Stop'
+          foreach ($pair in 'Pester/5.7.1','PSScriptAnalyzer/1.24.0') {
+            $module, $version = $pair.Split('/')
+            if (!(Get-Module -ListAvailable $module | Where-Object Version -EQ $version)) {
+              Install-Module $module -RequiredVersion $version -Scope CurrentUser -Force
+            }
+            Import-Module $module -RequiredVersion $version
+          }
+          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error,Warning
+          if ($issues) { $issues | Format-Table -Wrap; throw 'Script analysis failed' }
           Invoke-Pester -Path tests -CI

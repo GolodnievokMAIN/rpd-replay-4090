@@ -7,7 +7,7 @@ Describe 'Manifest validation' {
         $folder = Join-Path $TestDrive ([guid]::NewGuid().ToString())
         Copy-Item -LiteralPath "$project/manifests" -Destination $folder -Recurse
         $csv = Join-Path $folder 'LeonA.csv'
-        $rows = @(Import-Csv -LiteralPath $csv)
+        $script:rows = @(Import-Csv -LiteralPath $csv)
     }
     It 'rejects <reason>' -ForEach @(
         @{reason='malformed SHA-256'; field='Hash'; value='abc'}
@@ -16,17 +16,17 @@ Describe 'Manifest validation' {
         @{reason='absolute source'; field='File'; value='C:\bad.dat'}
         @{reason='wrong route'; field='Mod'; value='ClaireB'}
     ) {
-        $rows[0].$field = $value
-        $rows | Export-Csv -LiteralPath $csv
+        $script:rows[0].$field = $value
+        $script:rows | Export-Csv -LiteralPath $csv
         { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw
     }
     It 'rejects duplicate paths across letter cases' {
-        $rows[1].Path = $rows[0].Path.ToUpperInvariant()
-        $rows | Export-Csv -LiteralPath $csv
+        $script:rows[1].Path = $script:rows[0].Path.ToUpperInvariant()
+        $script:rows | Export-Csv -LiteralPath $csv
         { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*invalid row*'
     }
     It 'rejects a truncated NoHD variant' {
-        $rows[0] | Export-Csv -LiteralPath "$folder/LeonA-NoHD.csv"
+        $script:rows[0] | Export-Csv -LiteralPath "$folder/LeonA-NoHD.csv"
         { & "$project/Test-Manifests.ps1" -ManifestRoot $folder } | Should -Throw '*differs*'
     }
 }
