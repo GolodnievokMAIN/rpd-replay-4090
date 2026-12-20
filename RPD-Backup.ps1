@@ -1,1 +1,2 @@
-﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action Backup
+$ErrorActionPreference = 'Stop'
+& "$PSScriptRoot\RPD-Manager.ps1" -Action Backup

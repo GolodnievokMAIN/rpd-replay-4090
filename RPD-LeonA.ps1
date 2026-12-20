@@ -1,1 +1,2 @@
-﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action LeonA
+$ErrorActionPreference = 'Stop'
+& "$PSScriptRoot\RPD-Manager.ps1" -Action LeonA

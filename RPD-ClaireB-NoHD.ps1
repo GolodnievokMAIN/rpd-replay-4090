@@ -1,1 +1,2 @@
-﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action ClaireB-NoHD
+$ErrorActionPreference = 'Stop'
+& "$PSScriptRoot\RPD-Manager.ps1" -Action ClaireB-NoHD

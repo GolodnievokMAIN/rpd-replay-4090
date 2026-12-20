@@ -1,4 +1,8 @@
 {
   "SteamRoot": "",
-  "GameDirectory": ""
+  "GameDirectory": "",
+  "Russian": false,
+  "RequireSaves": false,
+  "VerifySources": false,
+  "VerifyBase": false
 }
