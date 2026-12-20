@@ -6,7 +6,9 @@
 
 ![Python](https://img.shields.io/badge/Python-3.12-385670) ![PowerShell](https://img.shields.io/badge/PowerShell-7.4%2B-365678) ![Windows](https://img.shields.io/badge/Windows-profile_manager-464e55) [![MIT](https://img.shields.io/badge/license-MIT-497657)](LICENSE) [![CI](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/GolodnievokMAIN/rpd-replay-4090/actions/workflows/checks.yml)
 
-Two Resident Evil 2 Remake mods replace the same objective list. Picking the last file loses one set of changes. I built a Python tool to compare their object graphs and a PowerShell manager to switch between verified Leon A and Claire B profiles.
+Two Resident Evil 2 Remake mods replace the same objective list. RPD Replay merges the shared graph, verifies a private Russian overlay and switches six Windows profiles for Leon A and Claire B.
+
+**[Claire B Extended](docs/extended.md)** is an opt-in experiment. Both HD variants have passed isolated switch and rollback tests. The introduction and checkpoint recovery still need a gameplay test. [Review the evidence](docs/findings.md).
 
 **Try it without the game.** From the repository root with Python 3.12 on PATH and PowerShell 7.4+ on Windows, run the demo below.
 ```powershell
@@ -22,7 +24,9 @@ I wanted to replay both routes without guessing which files were still installed
 ## Features
 
 - Scan extracted mod layers, identify identical files and flag conflicting replacements.
-- Verify path completeness and SHA-256 manifests for two routes with and without HD textures.
+- Resolve six profiles, including two Extended variants, with a single verified winner per destination.
+- Check 29 MSG inputs and reread every rebuilt language cell with [REasy](docs/localization.md).
+- Guard the introduction by run identity and record the latest 16 events locally.
 - Back up saves, switch the prepared profile and undo completed moves on error.
 - Decode a specific RT PurposeList layout and check byte-for-byte serialization.
 
@@ -38,6 +42,8 @@ flowchart LR
   E --> G[Active profile]
   B -.-> H[USR / RSZ analysis]
   H -.-> C
+  I[Local Russian overlay] --> D
+  J[Extended Lua adapter] --> E
 ```
 
 [Switch sequence and invariants](docs/architecture.md) · [Recovery](docs/recovery.md)
@@ -54,10 +60,12 @@ For a prepared Windows installation, read the [setup requirements](docs/architec
 
 | Entry point | Effect |
 |---|---|
-| `RPD-Check.cmd` | Verify the current profile |
+| `RPD-Check.cmd` | Verify the active profile and optionally the prepared sources and game baseline |
 | `RPD-Backup.cmd` | Copy local Steam saves and settings |
 | `RPD-LeonA.cmd` / `RPD-ClaireB.cmd` | Activate one route |
 | `RPD-LeonA-NoHD.cmd` / `RPD-ClaireB-NoHD.cmd` | Use the smaller variant |
+| `RPD-ClaireB-Extended.cmd` / `RPD-ClaireB-Extended-NoHD.cmd` | Select the [experimental second run](docs/extended.md) |
+| `RPD-Diagnostics.cmd` | Read the last Extended snapshot and framework error counts |
 | `RPD-Restore.cmd` | Deactivate managed mods and keep save progress |
 
 ## Conflict detection
@@ -81,7 +89,7 @@ A relative path can collide after Windows case folding. A dependency can survive
 
 ## Testing
 
-The demo uses the Python standard library. For development, install Ruff 0.14.10, Pester 5.7.1 and PSScriptAnalyzer 1.24.0. Run from the project root.
+The demo uses the Python standard library. For development, install Ruff 0.14.10, Lupa 2.9 for Lua 5.3 and 5.4, Pester 5.7.1 and PSScriptAnalyzer 1.24.0. Run from the project root.
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -94,16 +102,15 @@ Invoke-Pester -Path tests -CI
 
 ### Tested environment
 
-Windows 11 · RTX 4090 · 3440×1440 · 144 Hz · DirectX 12 · Steam 11636119. The initial Leon A session confirmed native DLAA. The original installation completed a route switch and restore. This branch uses isolated test installations. Full campaigns remain unverified.
+Windows 11 · RTX 4090 · 3440×1440 · 144 Hz · DirectX 12 · Steam 11636119. The previous Leon A run was completed with native DLAA recorded. The [test matrix](docs/findings.md#verification-method) distinguishes isolated switches and mocked callbacks from in-game results.
 
 ## Limitations
 
-The repository contains no game files, third-party mods, saves or merged binary. Local dependencies include a private notes script. A checkout cannot install the complete mod pack. The parser only accepts the documented subset. The experimental merge stays out of both profiles because script-level scenario transitions need gameplay tests.
+This repository supplies the manager, generators, original scripts and metadata. Bring your own game, mod sources and reviewed private catalogue. [Rebuild the localization](docs/localization.md) before enabling it. The generator accepts the pinned RT versions. The standard routes omit Opening. A successful hash check cannot establish which assets the game will load.
 
-## Roadmap
+## Next gameplay checks
 
-- Add a read-only preview of pending moves.
-- Test the second-route intro, objective transitions and save reloads in isolation.
+Verify the introduction, objective updates, return to scenario 3 and a reload from a separate slot. Keep earlier saves intact. Use [the fallback procedure](docs/extended.md#diagnostics-and-fallback) if progression stops.
 
 ## Contributing
 

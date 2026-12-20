@@ -66,4 +66,4 @@ python -m tools.purpose claire.user.2 opening.user.2 --output candidate.user.2
 
 The first command constructs two synthetic objectives that share activity 1. Removing one leaves the other pointing at that activity. The other commands require locally obtained inputs in the stated order. Output creation uses exclusive mode. Keep it outside the game. No game data is bundled.
 
-**Boundary:** this is a reader for one RT PurposeList subset. It rejects cycles, forward references, unknown CRCs and other table layouts. It cannot infer changes for new versions. Two Opening Lua hooks change scenario state. Progression, the intro transition and save reloads still require a separate playthrough. The experimental output is excluded from both profiles.
+**Boundary:** this is a reader for one RT PurposeList subset. It rejects cycles, forward references, unknown CRCs and other table layouts. It cannot infer changes for new versions. The [Extended profiles](extended.md) install this output and a single project-owned scenario adapter. Standard routes exclude both. Progression, event order and save reloads still require an in-game check.
