@@ -1,1 +1,2 @@
-﻿& "$PSScriptRoot\RPD-Manager.ps1" -Action Check
+$ErrorActionPreference = 'Stop'
+& "$PSScriptRoot\RPD-Manager.ps1" -Action Check

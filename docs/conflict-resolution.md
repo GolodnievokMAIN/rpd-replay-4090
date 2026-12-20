@@ -19,7 +19,9 @@ flowchart TD
 
 Run `python -m tools.scan Source report HD/natives LeonA/set/natives LeonPatch/natives` with your own extracted directories. Each argument after the new output directory is relative to Source. The first component labels the layer. Input order gives later files priority. Each overlap compares the incoming file with the current winner, so three copies produce two records. A deterministic candidate is useful for review, but the tool never installs it. Avoid symlinked trees, special Windows names and untrusted input. A report may expose filenames. Inspect CSV as text before sharing.
 
-The [reviewed decisions](../manifests/Conflicts.csv) include optional layers. Seven Claire overlaps were identical. Eighteen optional scene files already matched Continuity. One Leon and six Claire replacements follow the [add-on instructions](https://www.nexusmods.com/residentevil22019/mods/2991?tab=files). For eight textures per route the scenario won. The experimental overlap retains Claire's original file. That accounts for all 49 rows. Scanner output only distinguishes identical bytes and differing overrides. Human review supplies the other categories.
+The [reviewed decisions](../manifests/Conflicts.csv) include optional layers. Seven Claire overlaps were identical. Eighteen optional scene files already matched Continuity. One Leon and six Claire replacements follow the [add-on instructions](https://www.nexusmods.com/residentevil22019/mods/2991?tab=files). For eight textures per route the scenario won. Standard Claire B retains its own objective file. The two Extended variants use the validated [26-objective merge](binary-format.md) instead. That accounts for all 49 rows. Scanner output only distinguishes identical bytes and differing overrides. Human review supplies the other categories.
+
+The [content audit](findings.md#content-comparisons) also compared nested references and texture levels. The [Russian overlay](localization.md) applies only to the winning layer at the original digest. It cannot change a Claire document back to its pre-Continuity version.
 
 ## Cost model
 
@@ -45,7 +47,7 @@ Windows 11 AMD64, Python 3.12.16, isolated workspace. Each row uses two equal la
 
 ## Profile completeness
 
-A missing HD-only row disappears from the NoHD comparison by design. To catch that omission, the validator checks each of the four route variants and Common against [PathSummary.csv](../manifests/PathSummary.csv). Each row pins a count and a SHA-256 of the lowercased destination paths, sorted in ordinal order and encoded as UTF-8 with one LF after each path. Sorting costs O(M log M) comparisons per profile and the serialized list requires O(P) space for P path characters. Row order and CSV line endings do not matter.
+A missing HD-only row disappears from the NoHD comparison by design. To catch that omission, the validator checks each of the six route variants and Common against [PathSummary.csv](../manifests/PathSummary.csv). Each row pins a count and a SHA-256 of the lowercased destination paths, sorted in ordinal order and encoded as UTF-8 with one LF after each path. Sorting costs O(M log M) comparisons per profile and the serialized list requires O(P) space for P path characters. Row order and CSV line endings do not matter.
 
 The path digest detects accidental edits even when a different path replaces the missing one. File contents are verified separately. A baseline edited alongside a manifest is not independent evidence of authenticity. Do not regenerate it to silence a failure. For an intentional change, review the actual destination list against the extracted layers first. Print the proposed summary and inspect the diff before updating the baseline.
 

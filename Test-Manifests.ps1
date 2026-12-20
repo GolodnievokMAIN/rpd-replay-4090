@@ -1,12 +1,15 @@
-﻿<#
+<#
 .SYNOPSIS
 Validate relative paths, digests, profile variants and recorded winners.
 #>
 param([string]$ManifestRoot = "$PSScriptRoot/manifests")
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/src/powershell/RPD-Profiles.ps1"
 $profiles = @{}
 $expected = @(Import-Csv -LiteralPath "$ManifestRoot/PathSummary.csv" -Encoding UTF8)
-if ($expected.Count -ne 5) { throw 'Expected five profile summaries' }
+$extendedSet = ($expected.Count -eq 7)
+if (!$extendedSet -and ($expected.Count -ne 5 -or (Test-Path -LiteralPath "$ManifestRoot/Opening.csv") -or
+    (Test-Path -LiteralPath "$ManifestRoot/Messages.csv"))) { throw 'Incomplete profile summaries' }
 foreach ($a in 'LeonA', 'ClaireB', 'LeonA-NoHD', 'ClaireB-NoHD', 'Common') {
     $rows = @(Import-Csv -LiteralPath "$ManifestRoot/$a.csv" -Encoding UTF8)
     if (!$rows.Count) { throw "Empty $a" }
@@ -39,7 +42,26 @@ foreach ($a in 'LeonA', 'ClaireB', 'LeonA-NoHD', 'ClaireB-NoHD', 'Common') {
     }
     "$a OK $($rows.Count)"
 }
+if ($extendedSet) {
+    Assert-RPDLanguageLedger $ManifestRoot
+    if ((Get-FileHash -LiteralPath "$PSScriptRoot/src/lua/RPD_ClaireB_Extended.lua").Hash -ne $rpdAdapterHash -or
+        (Get-FileHash -LiteralPath "$PSScriptRoot/src/lua/rpd.lua").Hash -ne $profiles['Common']['reframework\autorun\rpd.lua']) {
+        throw 'Lua adapter or Notes fingerprint mismatch'
+    }
+    foreach ($profileName in $rpdProfiles) {
+        $rows = @(Get-RPDProfileManifest $ManifestRoot $profileName $true)
+        if ($profileName -notlike 'ClaireB-Extended*') { continue }
+        $baseline = @($expected | Where-Object Profile -EQ $profileName)
+        $actual = & "$PSScriptRoot/src/powershell/Get-RPDPathSummary.ps1" -RouteName $profileName -Paths $rows.Path
+        if ($baseline.Count -ne 1 -or $actual.Count -ne $baseline[0].Count -or $actual.PathSHA256 -ne $baseline[0].PathSHA256) {
+            throw "$profileName path set differs from baseline"
+        }
+        "$profileName OK $($rows.Count)"
+    }
+    'Messages OK 29, Russian overlays 25'
+}
 $conflicts = @(Import-Csv -LiteralPath "$ManifestRoot/Conflicts.csv" -Encoding UTF8)
+if ($extendedSet -and $conflicts.Count -ne 49) { throw 'Missing conflict records' }
 foreach ($pair in $conflicts) {
     if ($pair.Profile -notin 'LeonA', 'ClaireB' -or $pair.Hash1 -notmatch '^[a-f0-9]{64}$' -or
         $pair.Hash2 -notmatch '^[a-f0-9]{64}$') { throw 'Invalid conflict row' }
